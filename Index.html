@@ -1,0 +1,2009 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>NHL Live Tracker Pro</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #0a0e27;
+            color: #fff;
+            overflow-x: hidden;
+            padding-bottom: 70px;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            padding: 15px 20px;
+            box-shadow: 0 2px 15px rgba(0,0,0,0.5);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header h1 {
+            font-size: 22px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Screens */
+        .screen {
+            display: none;
+        }
+
+        .screen.active {
+            display: block;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        /* Game Selection */
+        .game-selection {
+            padding: 20px;
+        }
+
+        .date-selector {
+            background: #16213e;
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+
+        .date-selector label {
+            display: block;
+            font-size: 14px;
+            color: #aaa;
+            margin-bottom: 8px;
+        }
+
+        .date-selector input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #2a5298;
+            border-radius: 8px;
+            background: #0a0e27;
+            color: #fff;
+            font-size: 16px;
+        }
+
+        .game-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .game-card {
+            background: linear-gradient(135deg, #16213e 0%, #1a2642 100%);
+            padding: 20px;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            border: 2px solid transparent;
+        }
+
+        .game-card:active {
+            transform: scale(0.98);
+        }
+
+        .game-card.live {
+            border: 2px solid #ff3838;
+            box-shadow: 0 0 25px rgba(255, 56, 56, 0.4);
+            animation: liveGlow 2s infinite;
+        }
+
+        @keyframes liveGlow {
+            0%, 100% { box-shadow: 0 0 25px rgba(255, 56, 56, 0.4); }
+            50% { box-shadow: 0 0 35px rgba(255, 56, 56, 0.6); }
+        }
+
+        .game-teams {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .team {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .team-logo {
+            width: 45px;
+            height: 45px;
+            background: linear-gradient(135deg, #2a5298 0%, #1e3c72 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 700;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        }
+
+        .score {
+            font-size: 32px;
+            font-weight: 700;
+            color: #4a90e2;
+        }
+
+        .game-status {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 12px;
+            font-size: 13px;
+            color: #888;
+        }
+
+        .live-indicator {
+            color: #ff3838;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 14px;
+        }
+
+        .live-dot {
+            width: 10px;
+            height: 10px;
+            background: #ff3838;
+            border-radius: 50%;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(0.8); }
+        }
+
+        /* Scoreboard */
+        .scoreboard {
+            background: linear-gradient(135deg, #16213e 0%, #1a2642 100%);
+            padding: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+        }
+
+        .score-display {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .team-score {
+            text-align: center;
+            flex: 1;
+        }
+
+        .team-name {
+            font-size: 16px;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #aaa;
+        }
+
+        .team-score-value {
+            font-size: 52px;
+            font-weight: 700;
+            color: #4a90e2;
+            text-shadow: 0 2px 10px rgba(74, 144, 226, 0.5);
+        }
+
+        .vs {
+            font-size: 20px;
+            color: #666;
+            padding: 0 15px;
+        }
+
+        .period-info {
+            text-align: center;
+            padding: 12px;
+            background: #0a0e27;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+
+        .period-time {
+            font-size: 28px;
+            font-weight: 700;
+            color: #ff3838;
+            text-shadow: 0 2px 10px rgba(255, 56, 56, 0.5);
+        }
+
+        .stats-bar {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .stat-item {
+            background: #0a0e27;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-header {
+            font-size: 12px;
+            color: #888;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .stat-values {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: #4a90e2;
+        }
+
+        .stat-separator {
+            color: #444;
+            font-size: 18px;
+        }
+
+        /* Period History Selector */
+        .period-selector {
+            display: flex;
+            gap: 8px;
+            padding: 15px 20px;
+            background: #16213e;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            border-bottom: 2px solid #0a0e27;
+        }
+
+        .period-selector::-webkit-scrollbar {
+            display: none;
+        }
+
+        .period-btn {
+            padding: 10px 20px;
+            background: #0a0e27;
+            border: 2px solid #2a5298;
+            border-radius: 10px;
+            color: #fff;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.3s;
+            font-weight: 600;
+            font-size: 14px;
+            min-width: 120px;
+            text-align: center;
+        }
+
+        .period-btn.active {
+            background: linear-gradient(135deg, #2a5298 0%, #1e3c72 100%);
+            border-color: #4a90e2;
+            box-shadow: 0 0 15px rgba(74, 144, 226, 0.5);
+        }
+
+        .period-btn.live {
+            border-color: #ff3838;
+        }
+
+        .period-btn.live.active {
+            background: linear-gradient(135deg, #ff3838 0%, #cc2020 100%);
+            border-color: #ff3838;
+        }
+
+        /* Ice Rink */
+        .ice-rink-container {
+            padding: 20px;
+            background: #0a0e27;
+        }
+
+        .rink-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding: 0 10px;
+        }
+
+        .rink-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #aaa;
+        }
+
+        .legend {
+            display: flex;
+            gap: 15px;
+            font-size: 11px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .legend-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .legend-dot.goal { background: #ff3838; }
+        .legend-dot.penalty { background: #ffa500; }
+        .legend-dot.shot { background: #4a90e2; }
+        .legend-dot.injury { background: #e74c3c; }
+
+        .ice-rink {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 2 / 1;
+            background: linear-gradient(180deg, #e8f4f8 0%, #d4e9f0 50%, #e8f4f8 100%);
+            border-radius: 50px;
+            border: 4px solid #333;
+            overflow: hidden;
+            box-shadow: inset 0 0 50px rgba(0,0,0,0.1);
+        }
+
+        /* Zone Labels */
+        .zone-label {
+            position: absolute;
+            top: 8px;
+            font-size: 10px;
+            font-weight: 700;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .zone-label.defending { left: 12%; }
+        .zone-label.neutral { left: 50%; transform: translateX(-50%); }
+        .zone-label.attacking { right: 12%; }
+
+        /* Rink Lines */
+        .rink-lines {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+        }
+
+        .center-line {
+            position: absolute;
+            left: 50%;
+            top: 0;
+            width: 4px;
+            height: 100%;
+            background: #c8102e;
+            transform: translateX(-50%);
+            box-shadow: 0 0 5px rgba(200, 16, 46, 0.5);
+        }
+
+        .blue-line {
+            position: absolute;
+            top: 0;
+            width: 5px;
+            height: 100%;
+            background: #003e7e;
+            box-shadow: 0 0 5px rgba(0, 62, 126, 0.5);
+        }
+
+        .blue-line.left { left: 25%; }
+        .blue-line.right { right: 25%; }
+
+        .center-circle {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 20%;
+            aspect-ratio: 1;
+            border: 3px solid #003e7e;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .center-dot {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 8px;
+            height: 8px;
+            background: #003e7e;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .faceoff-circle {
+            position: absolute;
+            width: 18%;
+            aspect-ratio: 1;
+            border: 3px solid #c8102e;
+            border-radius: 50%;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .faceoff-circle.left-zone { left: 12%; }
+        .faceoff-circle.right-zone { right: 12%; }
+
+        .faceoff-dot {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: #c8102e;
+            border-radius: 50%;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .faceoff-dot.neutral-left { left: 35%; }
+        .faceoff-dot.neutral-right { right: 35%; }
+
+        .goal-crease {
+            position: absolute;
+            top: 50%;
+            width: 6%;
+            height: 25%;
+            border: 3px solid #c8102e;
+            transform: translateY(-50%);
+            background: rgba(200, 16, 46, 0.05);
+        }
+
+        .goal-crease.left {
+            left: 2%;
+            border-radius: 0 80% 80% 0;
+            border-left: none;
+        }
+
+        .goal-crease.right {
+            right: 2%;
+            border-radius: 80% 0 0 80%;
+            border-right: none;
+        }
+
+        .goal-line {
+            position: absolute;
+            top: 0;
+            width: 3px;
+            height: 100%;
+            background: #c8102e;
+        }
+
+        .goal-line.left { left: 8%; }
+        .goal-line.right { right: 8%; }
+
+        /* Event Markers */
+        .event-marker {
+            position: absolute;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            animation: markerAppear 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            box-shadow: 0 3px 10px rgba(0,0,0,0.4);
+            z-index: 10;
+        }
+
+        @keyframes markerAppear {
+            from {
+                transform: translate(-50%, -50%) scale(0) rotate(180deg);
+                opacity: 0;
+            }
+            to {
+                transform: translate(-50%, -50%) scale(1) rotate(0deg);
+                opacity: 1;
+            }
+        }
+
+        .event-marker:active {
+            transform: translate(-50%, -50%) scale(1.3);
+        }
+
+        .event-marker.goal {
+            background: linear-gradient(135deg, #ff3838 0%, #ff1a1a 100%);
+            color: white;
+            border: 3px solid #fff;
+        }
+
+        .event-marker.penalty {
+            background: linear-gradient(135deg, #ffa500 0%, #ff8c00 100%);
+            color: white;
+            border: 3px solid #fff;
+        }
+
+        .event-marker.shot {
+            background: linear-gradient(135deg, #4a90e2 0%, #357abd 100%);
+            color: white;
+            border: 2px solid #fff;
+        }
+
+        .event-marker.injury {
+            background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+            color: white;
+            border: 3px solid #fff;
+            animation: injuryPulse 2s infinite;
+        }
+
+        @keyframes injuryPulse {
+            0%, 100% { box-shadow: 0 3px 10px rgba(0,0,0,0.4); }
+            50% { box-shadow: 0 0 20px rgba(231, 76, 60, 0.8); }
+        }
+
+        /* Events Feed */
+        .events-feed {
+            padding: 20px;
+            max-height: 500px;
+            overflow-y: auto;
+            background: #0a0e27;
+        }
+
+        .events-feed::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .events-feed::-webkit-scrollbar-track {
+            background: #16213e;
+            border-radius: 10px;
+        }
+
+        .events-feed::-webkit-scrollbar-thumb {
+            background: #2a5298;
+            border-radius: 10px;
+        }
+
+        .events-header {
+            font-size: 16px;
+            font-weight: 600;
+            color: #aaa;
+            margin-bottom: 15px;
+            padding: 0 5px;
+        }
+
+        .event-item {
+            background: linear-gradient(135deg, #16213e 0%, #1a2642 100%);
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 12px;
+            border-left: 4px solid #4a90e2;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        }
+
+        .event-item:active {
+            transform: translateX(5px);
+        }
+
+        .event-item.goal { border-left-color: #ff3838; }
+        .event-item.penalty { border-left-color: #ffa500; }
+        .event-item.injury { border-left-color: #e74c3c; }
+
+        .event-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .event-time {
+            font-size: 13px;
+            color: #888;
+            font-weight: 600;
+        }
+
+        .event-badge {
+            font-size: 10px;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .event-badge.goal { background: #ff3838; color: white; }
+        .event-badge.penalty { background: #ffa500; color: white; }
+        .event-badge.shot { background: #4a90e2; color: white; }
+        .event-badge.injury { background: #e74c3c; color: white; }
+
+        .event-description {
+            font-size: 15px;
+            line-height: 1.6;
+            margin-bottom: 6px;
+            font-weight: 500;
+        }
+
+        .event-details {
+            font-size: 13px;
+            color: #888;
+            line-height: 1.4;
+        }
+
+        /* Player Statistics */
+        .stats-container {
+            padding: 20px;
+        }
+
+        .position-selector {
+            background: #16213e;
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+
+        .position-selector label {
+            display: block;
+            font-size: 14px;
+            color: #aaa;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .position-buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+
+        .position-btn {
+            padding: 12px;
+            background: #0a0e27;
+            border: 2px solid #2a5298;
+            border-radius: 10px;
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+            font-size: 14px;
+            text-align: center;
+        }
+
+        .position-btn.active {
+            background: linear-gradient(135deg, #2a5298 0%, #1e3c72 100%);
+            border-color: #4a90e2;
+            box-shadow: 0 0 15px rgba(74, 144, 226, 0.5);
+        }
+
+        .stats-table-container {
+            background: #16213e;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+
+        .stats-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .stats-table thead {
+            background: #0a0e27;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .stats-table th {
+            padding: 15px 10px;
+            text-align: left;
+            font-size: 12px;
+            font-weight: 700;
+            color: #aaa;
+            text-transform: uppercase;
+            border-bottom: 2px solid #2a5298;
+        }
+
+        .stats-table th.rank {
+            width: 40px;
+            text-align: center;
+        }
+
+        .stats-table th.player {
+            min-width: 150px;
+        }
+
+        .stats-table th.stat {
+            width: 60px;
+            text-align: center;
+        }
+
+        .stats-table td {
+            padding: 15px 10px;
+            border-bottom: 1px solid #0a0e27;
+            font-size: 14px;
+        }
+
+        .stats-table tr:hover {
+            background: #1a2642;
+        }
+
+        .rank-cell {
+            text-align: center;
+            font-weight: 700;
+            color: #4a90e2;
+            font-size: 16px;
+        }
+
+        .rank-cell.top3 {
+            color: #ffa500;
+        }
+
+        .player-cell {
+            font-weight: 600;
+        }
+
+        .player-team {
+            font-size: 11px;
+            color: #888;
+            margin-top: 3px;
+        }
+
+        .stat-cell {
+            text-align: center;
+            font-weight: 600;
+            color: #4a90e2;
+        }
+
+        .plus-minus {
+            color: #4a90e2;
+        }
+
+        .plus-minus.positive {
+            color: #2ecc71;
+        }
+
+        .plus-minus.negative {
+            color: #e74c3c;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.85);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #16213e 0%, #1a2642 100%);
+            padding: 25px;
+            border-radius: 20px;
+            max-width: 90%;
+            max-height: 80%;
+            overflow-y: auto;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+            animation: modalSlide 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+
+        @keyframes modalSlide {
+            from {
+                transform: scale(0.8) translateY(50px);
+                opacity: 0;
+            }
+            to {
+                transform: scale(1) translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #2a5298;
+        }
+
+        .modal-title {
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .modal-close {
+            font-size: 32px;
+            cursor: pointer;
+            color: #888;
+            line-height: 1;
+            transition: color 0.3s;
+        }
+
+        .modal-close:hover {
+            color: #ff3838;
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #0a0e27;
+        }
+
+        .detail-row:last-child {
+            border-bottom: none;
+        }
+
+        .detail-label {
+            color: #888;
+            font-weight: 600;
+        }
+
+        .detail-value {
+            color: #fff;
+            font-weight: 500;
+            text-align: right;
+        }
+
+        /* Bottom Navigation */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(180deg, #16213e 0%, #1a2642 100%);
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0 15px;
+            box-shadow: 0 -4px 20px rgba(0,0,0,0.5);
+            z-index: 99;
+        }
+
+        .nav-item {
+            text-align: center;
+            cursor: pointer;
+            padding: 5px;
+            flex: 1;
+            transition: all 0.3s;
+        }
+
+        .nav-item:active {
+            transform: scale(0.95);
+        }
+
+        .nav-icon {
+            font-size: 26px;
+            margin-bottom: 4px;
+        }
+
+        .nav-label {
+            font-size: 11px;
+            color: #888;
+            font-weight: 600;
+        }
+
+        .nav-item.active .nav-icon {
+            transform: scale(1.1);
+        }
+
+        .nav-item.active .nav-label {
+            color: #4a90e2;
+        }
+
+        /* Loading */
+        .loading {
+            text-align: center;
+            padding: 60px 20px;
+            color: #888;
+        }
+
+        .spinner {
+            border: 4px solid #16213e;
+            border-top: 4px solid #4a90e2;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #888;
+        }
+
+        .empty-icon {
+            font-size: 64px;
+            margin-bottom: 15px;
+            opacity: 0.5;
+        }
+
+        /* Responsive */
+        @media (min-width: 768px) {
+            .ice-rink {
+                max-width: 800px;
+                margin: 0 auto;
+            }
+            
+            .stats-bar {
+                grid-template-columns: repeat(4, 1fr);
+            }
+
+            .position-buttons {
+                grid-template-columns: repeat(5, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="header">
+        <h1>🏒 NHL Live Tracker Pro</h1>
+    </div>
+
+    <!-- Game Selection Screen -->
+    <div id="gameSelectionScreen" class="screen active">
+        <div class="game-selection">
+            <div class="date-selector">
+                <label>📅 Sélectionnez une date</label>
+                <input type="date" id="dateInput" />
+            </div>
+            
+            <div class="game-list" id="gameList">
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>Chargement des matchs...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Live Game Screen -->
+    <div id="liveGameScreen" class="screen">
+        <!-- Scoreboard -->
+        <div class="scoreboard">
+            <div class="score-display">
+                <div class="team-score">
+                    <div class="team-name" id="homeTeamName">MTL</div>
+                    <div class="team-score-value" id="homeScore">0</div>
+                </div>
+                <div class="vs">-</div>
+                <div class="team-score">
+                    <div class="team-name" id="awayTeamName">TOR</div>
+                    <div class="team-score-value" id="awayScore">0</div>
+                </div>
+            </div>
+            
+            <div class="period-info">
+                <div class="period-time" id="periodTime">1ère - 20:00</div>
+            </div>
+            
+            <div class="stats-bar">
+                <div class="stat-item">
+                    <div class="stat-header">TIRS AU BUT</div>
+                    <div class="stat-values">
+                        <span class="stat-value" id="homeShots">0</span>
+                        <span class="stat-separator">-</span>
+                        <span class="stat-value" id="awayShots">0</span>
+                    </div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-header">PÉNALITÉS</div>
+                    <div class="stat-values">
+                        <span class="stat-value" id="homePenalties">0</span>
+                        <span class="stat-separator">-</span>
+                        <span class="stat-value" id="awayPenalties">0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Period History Selector -->
+        <div class="period-selector" id="periodSelector">
+            <!-- Will be populated dynamically -->
+        </div>
+
+        <!-- Ice Rink -->
+        <div class="ice-rink-container">
+            <div class="rink-header">
+                <div class="rink-title">PATINOIRE</div>
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="legend-dot goal"></div>
+                        <span>But</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-dot penalty"></div>
+                        <span>Pénalité</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-dot shot"></div>
+                        <span>Tir</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-dot injury"></div>
+                        <span>Blessure</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="ice-rink" id="iceRink">
+                <div class="zone-label defending">Zone défensive</div>
+                <div class="zone-label neutral">Zone neutre</div>
+                <div class="zone-label attacking">Zone offensive</div>
+                
+                <div class="rink-lines">
+                    <div class="center-line"></div>
+                    <div class="blue-line left"></div>
+                    <div class="blue-line right"></div>
+                    <div class="goal-line left"></div>
+                    <div class="goal-line right"></div>
+                    
+                    <div class="center-circle">
+                        <div class="center-dot"></div>
+                    </div>
+                    
+                    <div class="faceoff-circle left-zone"></div>
+                    <div class="faceoff-circle right-zone"></div>
+                    
+                    <div class="faceoff-dot neutral-left"></div>
+                    <div class="faceoff-dot neutral-right"></div>
+                    
+                    <div class="goal-crease left"></div>
+                    <div class="goal-crease right"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Events Feed -->
+        <div class="events-feed" id="eventsFeed">
+            <div class="events-header">CHRONOLOGIE DES ÉVÉNEMENTS</div>
+        </div>
+    </div>
+
+    <!-- Player Statistics Screen -->
+    <div id="statsScreen" class="screen">
+        <div class="stats-container">
+            <div class="position-selector">
+                <label>🏅 Classement des joueurs par position</label>
+                <div class="position-buttons">
+                    <button class="position-btn active" data-position="all">Tous</button>
+                    <button class="position-btn" data-position="C">Centre</button>
+                    <button class="position-btn" data-position="LW">AG</button>
+                    <button class="position-btn" data-position="RW">AD</button>
+                    <button class="position-btn" data-position="D">Défense</button>
+                </div>
+            </div>
+            
+            <div class="stats-table-container">
+                <table class="stats-table">
+                    <thead>
+                        <tr>
+                            <th class="rank">#</th>
+                            <th class="player">Joueur</th>
+                            <th class="stat">MJ</th>
+                            <th class="stat">B</th>
+                            <th class="stat">A</th>
+                            <th class="stat">PTS</th>
+                            <th class="stat">+/-</th>
+                        </tr>
+                    </thead>
+                    <tbody id="statsTableBody">
+                        <!-- Will be populated dynamically -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Event Detail Modal -->
+    <div class="modal" id="eventModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="modalTitle">Détails de l'événement</h2>
+                <span class="modal-close" onclick="closeModal()">&times;</span>
+            </div>
+            <div id="modalBody"></div>
+        </div>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <div class="bottom-nav">
+        <div class="nav-item active" onclick="showScreen('gameSelection')">
+            <div class="nav-icon">📅</div>
+            <div class="nav-label">Matchs</div>
+        </div>
+        <div class="nav-item" onclick="showScreen('liveGame')">
+            <div class="nav-icon">🏒</div>
+            <div class="nav-label">En Direct</div>
+        </div>
+        <div class="nav-item" onclick="showScreen('stats')">
+            <div class="nav-icon">📊</div>
+            <div class="nav-label">Classement</div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let currentGame = null;
+        let currentPeriod = 'live';
+        let allEvents = [];
+        let gameInterval = null;
+        let eventIdCounter = 0;
+        let playerStats = [];
+
+        // NHL Teams
+        const nhlTeams = [
+            'MTL', 'TOR', 'OTT', 'BOS', 'NYR', 'NYI', 'PIT', 'PHI', 
+            'WSH', 'CAR', 'TB', 'FLA', 'DET', 'BUF', 'CBJ', 'NJ',
+            'CHI', 'MIN', 'COL', 'DAL', 'NSH', 'STL', 'WPG', 'ARI',
+            'VGK', 'LA', 'ANA', 'SJ', 'SEA', 'CGY', 'EDM', 'VAN'
+        ];
+
+        // Player Names
+        const playerNames = [
+            'Auston Matthews', 'Connor McDavid', 'Nathan MacKinnon', 'David Pastrnak',
+            'Leon Draisaitl', 'Artemi Panarin', 'Nikita Kucherov', 'Kirill Kaprizov',
+            'Alex Ovechkin', 'Sidney Crosby', 'Jack Hughes', 'Matthew Tkachuk',
+            'Mitch Marner', 'Cale Makar', 'Erik Karlsson', 'Quinn Hughes',
+            'Elias Pettersson', 'Tim Stutzle', 'Brady Tkachuk', 'Sebastian Aho',
+            'Jason Robertson', 'Tage Thompson', 'Bo Horvat', 'Brayden Point'
+        ];
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('dateInput').value = today;
+            loadGames(today);
+            
+            document.getElementById('dateInput').addEventListener('change', function(e) {
+                loadGames(e.target.value);
+            });
+
+            // Position selector
+            document.querySelectorAll('.position-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('.position-btn').forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    updateStatsTable(this.dataset.position);
+                });
+            });
+
+            // Generate player stats
+            generatePlayerStats();
+        });
+
+        // Load games
+        function loadGames(date) {
+            const gameList = document.getElementById('gameList');
+            gameList.innerHTML = '<div class="loading"><div class="spinner"></div><p>Chargement des matchs...</p></div>';
+
+            setTimeout(() => {
+                const games = generateSampleGames(date);
+                displayGames(games);
+            }, 800);
+        }
+
+        // Generate sample games
+        function generateSampleGames(date) {
+            const games = [];
+            const numGames = Math.floor(Math.random() * 8) + 5;
+            
+            const selectedDate = new Date(date);
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            selectedDate.setHours(0, 0, 0, 0);
+            
+            for (let i = 0; i < numGames; i++) {
+                const homeTeam = nhlTeams[Math.floor(Math.random() * nhlTeams.length)];
+                let awayTeam = nhlTeams[Math.floor(Math.random() * nhlTeams.length)];
+                while (awayTeam === homeTeam) {
+                    awayTeam = nhlTeams[Math.floor(Math.random() * nhlTeams.length)];
+                }
+                
+                let status, homeScore, awayScore, period, time;
+                
+                if (selectedDate < today) {
+                    // Past game - always final
+                    status = 'final';
+                    homeScore = Math.floor(Math.random() * 6);
+                    awayScore = Math.floor(Math.random() * 6);
+                    period = 3;
+                    time = 'FINAL';
+                } else if (selectedDate.getTime() === today.getTime()) {
+                    // Today's game - can be live, scheduled, or final
+                    const isLive = i < 2 && Math.random() > 0.4;
+                    status = isLive ? 'live' : (Math.random() > 0.5 ? 'scheduled' : 'final');
+                    homeScore = status === 'scheduled' ? 0 : Math.floor(Math.random() * 6);
+                    awayScore = status === 'scheduled' ? 0 : Math.floor(Math.random() * 6);
+                    period = status === 'live' ? Math.floor(Math.random() * 3) + 1 : (status === 'final' ? 3 : null);
+                    time = status === 'live' ? `${Math.floor(Math.random() * 20)}:${Math.floor(Math.random() * 60).toString().padStart(2, '0')}` : 
+                           status === 'final' ? 'FINAL' : '19:00';
+                } else {
+                    // Future game - always scheduled
+                    status = 'scheduled';
+                    homeScore = 0;
+                    awayScore = 0;
+                    period = null;
+                    time = '19:00';
+                }
+                
+                games.push({
+                    id: `game_${i}_${date}`,
+                    homeTeam,
+                    awayTeam,
+                    homeScore,
+                    awayScore,
+                    status,
+                    period,
+                    time,
+                    date
+                });
+            }
+            
+            return games.sort((a, b) => {
+                if (a.status === 'live' && b.status !== 'live') return -1;
+                if (a.status !== 'live' && b.status === 'live') return 1;
+                return 0;
+            });
+        }
+
+        // Display games
+        function displayGames(games) {
+            const gameList = document.getElementById('gameList');
+            
+            if (games.length === 0) {
+                gameList.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">🏒</div>
+                        <p>Aucun match prévu pour cette date</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            gameList.innerHTML = '';
+            
+            games.forEach(game => {
+                const gameCard = document.createElement('div');
+                gameCard.className = 'game-card' + (game.status === 'live' ? ' live' : '');
+                gameCard.onclick = () => selectGame(game);
+                
+                let statusHTML = '';
+                if (game.status === 'live') {
+                    statusHTML = `<span class="live-indicator"><span class="live-dot"></span>EN DIRECT - ${game.period}${game.period === 1 ? 'ère' : 'e'} période ${game.time}</span>`;
+                } else if (game.status === 'final') {
+                    statusHTML = '<span>FINAL</span>';
+                } else {
+                    statusHTML = `<span>${game.time}</span>`;
+                }
+                
+                gameCard.innerHTML = `
+                    <div class="game-teams">
+                        <div class="team">
+                            <div class="team-logo">${game.homeTeam}</div>
+                            <span>${game.homeTeam}</span>
+                        </div>
+                        <div class="score">${game.homeScore} - ${game.awayScore}</div>
+                        <div class="team">
+                            <span>${game.awayTeam}</span>
+                            <div class="team-logo">${game.awayTeam}</div>
+                        </div>
+                    </div>
+                    <div class="game-status">
+                        ${statusHTML}
+                    </div>
+                `;
+                
+                gameList.appendChild(gameCard);
+            });
+        }
+
+        // Select a game
+        function selectGame(game) {
+            currentGame = game;
+            allEvents = [];
+            eventIdCounter = 0;
+            
+            document.getElementById('homeTeamName').textContent = game.homeTeam;
+            document.getElementById('awayTeamName').textContent = game.awayTeam;
+            updateScore(game.homeScore, game.awayScore);
+            
+            // Generate period selector
+            generatePeriodSelector(game);
+            
+            if (game.status === 'live') {
+                document.getElementById('periodTime').textContent = `${game.period}${game.period === 1 ? 'ère' : 'e'} - ${game.time}`;
+                generateSampleEvents(game);
+                startLiveUpdates();
+                currentPeriod = 'live';
+            } else if (game.status === 'final') {
+                document.getElementById('periodTime').textContent = 'FINAL';
+                generateSampleEvents(game);
+                currentPeriod = '3'; // Show 3rd period by default for finished games
+                if (gameInterval) {
+                    clearInterval(gameInterval);
+                    gameInterval = null;
+                }
+            } else {
+                document.getElementById('periodTime').textContent = 'À VENIR';
+                currentPeriod = 'live';
+                if (gameInterval) {
+                    clearInterval(gameInterval);
+                    gameInterval = null;
+                }
+            }
+            
+            updateStats();
+            updateIceRink();
+            updateEventsFeed();
+            showScreen('liveGame');
+        }
+
+        // Generate period selector
+        function generatePeriodSelector(game) {
+            const selector = document.getElementById('periodSelector');
+            selector.innerHTML = '';
+            
+            // Determine max period
+            let maxPeriod = 3;
+            if (game.status === 'live') {
+                maxPeriod = game.period;
+            } else if (game.status === 'final') {
+                maxPeriod = 3; // Can be extended to OT if needed
+            }
+            
+            // Add Live button for live games
+            if (game.status === 'live') {
+                const liveBtn = document.createElement('button');
+                liveBtn.className = 'period-btn live active';
+                liveBtn.dataset.period = 'live';
+                liveBtn.innerHTML = '🔴 EN DIRECT';
+                liveBtn.onclick = () => selectPeriod('live');
+                selector.appendChild(liveBtn);
+            }
+            
+            // Add period buttons
+            for (let i = 1; i <= Math.max(maxPeriod, 3); i++) {
+                const btn = document.createElement('button');
+                btn.className = 'period-btn';
+                if (game.status !== 'live' && i === 3) {
+                    btn.classList.add('active');
+                }
+                btn.dataset.period = i;
+                btn.textContent = `${i}${i === 1 ? 'ère' : 'e'} Période`;
+                btn.onclick = () => selectPeriod(i.toString());
+                selector.appendChild(btn);
+            }
+            
+            // Add OT button if needed (rare, but possible)
+            if (Math.random() > 0.9 && game.status === 'final') {
+                const otBtn = document.createElement('button');
+                otBtn.className = 'period-btn';
+                otBtn.dataset.period = 'OT';
+                otBtn.textContent = 'Prolongation';
+                otBtn.onclick = () => selectPeriod('OT');
+                selector.appendChild(otBtn);
+            }
+        }
+
+        // Select period
+        function selectPeriod(period) {
+            currentPeriod = period;
+            
+            // Update button states
+            document.querySelectorAll('.period-btn').forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.dataset.period === period) {
+                    btn.classList.add('active');
+                }
+            });
+            
+            updateIceRink();
+            updateEventsFeed();
+        }
+
+        // Generate sample events
+        function generateSampleEvents(game) {
+            allEvents = [];
+            
+            const maxPeriods = game.status === 'live' ? game.period : 3;
+            
+            for (let period = 1; period <= maxPeriods; period++) {
+                const numEvents = Math.floor(Math.random() * 20) + 15;
+                
+                for (let i = 0; i < numEvents; i++) {
+                    const eventType = Math.random();
+                    const minutes = Math.floor(Math.random() * 20);
+                    const seconds = Math.floor(Math.random() * 60);
+                    const time = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+                    
+                    const x = Math.random() * 90 + 5;
+                    const y = Math.random() * 80 + 10;
+                    
+                    const team = Math.random() > 0.5 ? game.homeTeam : game.awayTeam;
+                    const player = playerNames[Math.floor(Math.random() * playerNames.length)];
+                    
+                    let event;
+                    
+                    if (eventType < 0.12) { // Goals
+                        const assist1 = playerNames[Math.floor(Math.random() * playerNames.length)];
+                        const assist2 = playerNames[Math.floor(Math.random() * playerNames.length)];
+                        
+                        event = {
+                            id: ++eventIdCounter,
+                            type: 'goal',
+                            period,
+                            time,
+                            team,
+                            player,
+                            assists: [assist1, assist2],
+                            x,
+                            y,
+                            description: `🚨 BUT de ${team}!`,
+                            details: `${player} marque avec l'aide de ${assist1} et ${assist2}`
+                        };
+                    } else if (eventType < 0.22) { // Penalties
+                        const infractions = [
+                            'Accrocher', 'Faire trébucher', 'Rudesse', 'Bâton élevé', 
+                            'Retenir', 'Cingler', 'Interférence', 'Dureté'
+                        ];
+                        const infraction = infractions[Math.floor(Math.random() * infractions.length)];
+                        const minutes = Math.random() > 0.85 ? 4 : 2;
+                        
+                        event = {
+                            id: ++eventIdCounter,
+                            type: 'penalty',
+                            period,
+                            time,
+                            team,
+                            player,
+                            infraction,
+                            minutes,
+                            x,
+                            y,
+                            description: `⚠️ PÉNALITÉ à ${team}`,
+                            details: `${player} - ${infraction} (${minutes} min)`
+                        };
+                    } else if (eventType < 0.25) { // Injuries
+                        const statuses = ['Retour au jeu', 'Ne reviendra pas', 'Évaluation en cours'];
+                        const status = statuses[Math.floor(Math.random() * statuses.length)];
+                        
+                        event = {
+                            id: ++eventIdCounter,
+                            type: 'injury',
+                            period,
+                            time,
+                            team,
+                            player,
+                            status,
+                            x,
+                            y,
+                            description: `🏥 BLESSURE - ${team}`,
+                            details: `${player} - ${status}`
+                        };
+                    } else { // Shots
+                        event = {
+                            id: ++eventIdCounter,
+                            type: 'shot',
+                            period,
+                            time,
+                            team,
+                            player,
+                            x,
+                            y,
+                            description: `🏒 Tir de ${team}`,
+                            details: `${player} effectue un tir`
+                        };
+                    }
+                    
+                    allEvents.push(event);
+                }
+            }
+            
+            // Sort events
+            allEvents.sort((a, b) => {
+                if (a.period !== b.period) return a.period - b.period;
+                const [aMin, aSec] = a.time.split(':').map(Number);
+                const [bMin, bSec] = b.time.split(':').map(Number);
+                return (aMin * 60 + aSec) - (bMin * 60 + bSec);
+            });
+        }
+
+        // Update ice rink
+        function updateIceRink() {
+            const iceRink = document.getElementById('iceRink');
+            
+            const oldMarkers = iceRink.querySelectorAll('.event-marker');
+            oldMarkers.forEach(marker => marker.remove());
+            
+            let eventsToShow = allEvents;
+            if (currentPeriod !== 'live') {
+                const periodNum = currentPeriod === 'OT' ? 4 : parseInt(currentPeriod);
+                eventsToShow = allEvents.filter(e => e.period === periodNum);
+            }
+            
+            eventsToShow.forEach((event, index) => {
+                setTimeout(() => {
+                    const marker = document.createElement('div');
+                    marker.className = `event-marker ${event.type}`;
+                    marker.style.left = `${event.x}%`;
+                    marker.style.top = `${event.y}%`;
+                    marker.onclick = () => showEventDetail(event);
+                    
+                    let icon = '';
+                    switch(event.type) {
+                        case 'goal': icon = '🚨'; break;
+                        case 'penalty': icon = '⚠️'; break;
+                        case 'shot': icon = '🏒'; break;
+                        case 'injury': icon = '🏥'; break;
+                    }
+                    marker.textContent = icon;
+                    
+                    iceRink.appendChild(marker);
+                }, index * 30);
+            });
+        }
+
+        // Update events feed
+        function updateEventsFeed() {
+            const eventsFeed = document.getElementById('eventsFeed');
+            
+            let html = '<div class="events-header">CHRONOLOGIE DES ÉVÉNEMENTS</div>';
+            
+            let eventsToShow = allEvents;
+            if (currentPeriod !== 'live') {
+                const periodNum = currentPeriod === 'OT' ? 4 : parseInt(currentPeriod);
+                eventsToShow = allEvents.filter(e => e.period === periodNum);
+            }
+            
+            if (eventsToShow.length === 0) {
+                html += `
+                    <div class="empty-state">
+                        <div class="empty-icon">📋</div>
+                        <p>Aucun événement pour cette période</p>
+                    </div>
+                `;
+            } else {
+                eventsToShow.slice().reverse().forEach(event => {
+                    html += `
+                        <div class="event-item ${event.type}" onclick='showEventDetail(${JSON.stringify(event).replace(/'/g, "\\'")})'> 
+                            <div class="event-header">
+                                <span class="event-time">${event.period}${event.period === 1 ? 'ère' : 'e'} - ${event.time}</span>
+                                <span class="event-badge ${event.type}">${getEventTypeLabel(event.type)}</span>
+                            </div>
+                            <div class="event-description">${event.description}</div>
+                            <div class="event-details">${event.details}</div>
+                        </div>
+                    `;
+                });
+            }
+            
+            eventsFeed.innerHTML = html;
+        }
+
+        // Get event type label
+        function getEventTypeLabel(type) {
+            const labels = {
+                'goal': 'But',
+                'penalty': 'Pénalité',
+                'shot': 'Tir',
+                'injury': 'Blessure'
+            };
+            return labels[type] || type;
+        }
+
+        // Update stats
+        function updateStats() {
+            if (!currentGame) return;
+            
+            const homeShots = allEvents.filter(e => 
+                (e.type === 'shot' || e.type === 'goal') && 
+                e.team === currentGame.homeTeam
+            ).length;
+            
+            const awayShots = allEvents.filter(e => 
+                (e.type === 'shot' || e.type === 'goal') && 
+                e.team === currentGame.awayTeam
+            ).length;
+            
+            const homePenalties = allEvents.filter(e => 
+                e.type === 'penalty' && 
+                e.team === currentGame.homeTeam
+            ).length;
+            
+            const awayPenalties = allEvents.filter(e => 
+                e.type === 'penalty' && 
+                e.team === currentGame.awayTeam
+            ).length;
+            
+            document.getElementById('homeShots').textContent = homeShots;
+            document.getElementById('awayShots').textContent = awayShots;
+            document.getElementById('homePenalties').textContent = homePenalties;
+            document.getElementById('awayPenalties').textContent = awayPenalties;
+        }
+
+        // Update score
+        function updateScore(homeScore, awayScore) {
+            const homeEl = document.getElementById('homeScore');
+            const awayEl = document.getElementById('awayScore');
+            
+            animateValue(homeEl, parseInt(homeEl.textContent), homeScore, 500);
+            animateValue(awayEl, parseInt(awayEl.textContent), awayScore, 500);
+        }
+
+        // Animate value
+        function animateValue(element, start, end, duration) {
+            const range = end - start;
+            const increment = range / (duration / 16);
+            let current = start;
+            
+            const timer = setInterval(() => {
+                current += increment;
+                if ((increment > 0 && current >= end) || (increment < 0 && current <= end)) {
+                    current = end;
+                    clearInterval(timer);
+                }
+                element.textContent = Math.round(current);
+            }, 16);
+        }
+
+        // Start live updates
+        function startLiveUpdates() {
+            if (gameInterval) clearInterval(gameInterval);
+            
+            gameInterval = setInterval(() => {
+                if (!currentGame || currentGame.status !== 'live') {
+                    clearInterval(gameInterval);
+                    return;
+                }
+                
+                const [min, sec] = currentGame.time.split(':').map(Number);
+                let newSec = sec + 1;
+                let newMin = min;
+                
+                if (newSec >= 60) {
+                    newSec = 0;
+                    newMin++;
+                }
+                
+                if (newMin >= 20) {
+                    if (currentGame.period < 3) {
+                        currentGame.period++;
+                        currentGame.time = '0:00';
+                        generatePeriodSelector(currentGame);
+                    } else {
+                        currentGame.status = 'final';
+                        currentGame.time = 'FINAL';
+                        clearInterval(gameInterval);
+                        generatePeriodSelector(currentGame);
+                    }
+                } else {
+                    currentGame.time = `${newMin}:${newSec.toString().padStart(2, '0')}`;
+                }
+                
+                document.getElementById('periodTime').textContent = 
+                    currentGame.status === 'final' ? 'FINAL' : 
+                    `${currentGame.period}${currentGame.period === 1 ? 'ère' : 'e'} - ${currentGame.time}`;
+                
+                if (Math.random() > 0.85) {
+                    addRandomEvent();
+                }
+            }, 2000);
+        }
+
+        // Add random event
+        function addRandomEvent() {
+            if (!currentGame) return;
+            
+            const eventType = Math.random();
+            const x = Math.random() * 90 + 5;
+            const y = Math.random() * 80 + 10;
+            const team = Math.random() > 0.5 ? currentGame.homeTeam : currentGame.awayTeam;
+            const player = playerNames[Math.floor(Math.random() * playerNames.length)];
+            
+            let event;
+            
+            if (eventType < 0.1) {
+                const assist1 = playerNames[Math.floor(Math.random() * playerNames.length)];
+                const assist2 = playerNames[Math.floor(Math.random() * playerNames.length)];
+                
+                if (team === currentGame.homeTeam) {
+                    currentGame.homeScore++;
+                } else {
+                    currentGame.awayScore++;
+                }
+                updateScore(currentGame.homeScore, currentGame.awayScore);
+                
+                event = {
+                    id: ++eventIdCounter,
+                    type: 'goal',
+                    period: currentGame.period,
+                    time: currentGame.time,
+                    team,
+                    player,
+                    assists: [assist1, assist2],
+                    x,
+                    y,
+                    description: `🚨 BUT de ${team}!`,
+                    details: `${player} marque avec l'aide de ${assist1} et ${assist2}`
+                };
+            } else if (eventType < 0.25) {
+                const infractions = ['Accrocher', 'Faire trébucher', 'Rudesse', 'Bâton élevé', 'Retenir'];
+                const infraction = infractions[Math.floor(Math.random() * infractions.length)];
+                
+                event = {
+                    id: ++eventIdCounter,
+                    type: 'penalty',
+                    period: currentGame.period,
+                    time: currentGame.time,
+                    team,
+                    player,
+                    infraction,
+                    minutes: 2,
+                    x,
+                    y,
+                    description: `⚠️ PÉNALITÉ à ${team}`,
+                    details: `${player} - ${infraction} (2 min)`
+                };
+            } else {
+                event = {
+                    id: ++eventIdCounter,
+                    type: 'shot',
+                    period: currentGame.period,
+                    time: currentGame.time,
+                    team,
+                    player,
+                    x,
+                    y,
+                    description: `🏒 Tir de ${team}`,
+                    details: `${player} effectue un tir`
+                };
+            }
+            
+            allEvents.push(event);
+            
+            if (currentPeriod === 'live') {
+                const iceRink = document.getElementById('iceRink');
+                const marker = document.createElement('div');
+                marker.className = `event-marker ${event.type}`;
+                marker.style.left = `${event.x}%`;
+                marker.style.top = `${event.y}%`;
+                marker.onclick = () => showEventDetail(event);
+                
+                let icon = '';
+                switch(event.type) {
+                    case 'goal': icon = '🚨'; break;
+                    case 'penalty': icon = '⚠️'; break;
+                    case 'shot': icon = '🏒'; break;
+                }
+                marker.textContent = icon;
+                
+                iceRink.appendChild(marker);
+                updateEventsFeed();
+            }
+            
+            updateStats();
+        }
+
+        // Show event detail
+        function showEventDetail(event) {
+            const modal = document.getElementById('eventModal');
+            const modalTitle = document.getElementById('modalTitle');
+            const modalBody = document.getElementById('modalBody');
+            
+            modalTitle.textContent = event.description;
+            
+            let detailsHTML = `
+                <div class="detail-row">
+                    <span class="detail-label">Type</span>
+                    <span class="detail-value">${getEventTypeLabel(event.type)}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Période</span>
+                    <span class="detail-value">${event.period}${event.period === 1 ? 'ère' : 'e'} période</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Temps</span>
+                    <span class="detail-value">${event.time}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Équipe</span>
+                    <span class="detail-value">${event.team}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Joueur</span>
+                    <span class="detail-value">${event.player}</span>
+                </div>
+            `;
+            
+            if (event.type === 'goal' && event.assists) {
+                detailsHTML += `
+                    <div class="detail-row">
+                        <span class="detail-label">Passes</span>
+                        <span class="detail-value">${event.assists.join(', ')}</span>
+                    </div>
+                `;
+            }
+            
+            if (event.type === 'penalty') {
+                detailsHTML += `
+                    <div class="detail-row">
+                        <span class="detail-label">Infraction</span>
+                        <span class="detail-value">${event.infraction}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Durée</span>
+                        <span class="detail-value">${event.minutes} minutes</span>
+                    </div>
+                `;
+            }
+            
+            if (event.type === 'injury') {
+                detailsHTML += `
+                    <div class="detail-row">
+                        <span class="detail-label">Statut</span>
+                        <span class="detail-value">${event.status}</span>
+                    </div>
+                `;
+            }
+            
+            detailsHTML += `
+                <div class="detail-row">
+                    <span class="detail-label">Position sur glace</span>
+                    <span class="detail-value">X: ${event.x.toFixed(1)}%, Y: ${event.y.toFixed(1)}%</span>
+                </div>
+            `;
+            
+            modalBody.innerHTML = detailsHTML;
+            modal.classList.add('active');
+        }
+
+        // Close modal
+        function closeModal() {
+            document.getElementById('eventModal').classList.remove('active');
+        }
+
+        // Generate player stats
+        function generatePlayerStats() {
+            playerStats = [];
+            const positions = ['C', 'LW', 'RW', 'D'];
+            
+            playerNames.forEach((name, idx) => {
+                const position = positions[idx % positions.length];
+                const team = nhlTeams[Math.floor(Math.random() * nhlTeams.length)];
+                const gamesPlayed = Math.floor(Math.random() * 40) + 30;
+                const goals = Math.floor(Math.random() * 35) + (position === 'D' ? 0 : 5);
+                const assists = Math.floor(Math.random() * 45) + 10;
+                const points = goals + assists;
+                const plusMinus = Math.floor(Math.random() * 51) - 25;
+                
+                playerStats.push({
+                    name,
+                    position,
+                    team,
+                    gamesPlayed,
+                    goals,
+                    assists,
+                    points,
+                    plusMinus
+                });
+            });
+            
+            playerStats.sort((a, b) => b.points - a.points);
+            updateStatsTable('all');
+        }
+
+        // Update stats table
+        function updateStatsTable(position) {
+            const tbody = document.getElementById('statsTableBody');
+            
+            let filteredStats = playerStats;
+            if (position !== 'all') {
+                filteredStats = playerStats.filter(p => p.position === position);
+            }
+            
+            filteredStats = [...filteredStats].sort((a, b) => b.points - a.points);
+            
+            tbody.innerHTML = '';
+            
+            filteredStats.forEach((player, index) => {
+                const row = document.createElement('tr');
+                
+                const plusMinusClass = player.plusMinus > 0 ? 'positive' : player.plusMinus < 0 ? 'negative' : '';
+                const plusMinusText = player.plusMinus > 0 ? `+${player.plusMinus}` : player.plusMinus;
+                
+                row.innerHTML = `
+                    <td class="rank-cell ${index < 3 ? 'top3' : ''}">${index + 1}</td>
+                    <td class="player-cell">
+                        ${player.name}
+                        <div class="player-team">${player.team} - ${player.position}</div>
+                    </td>
+                    <td class="stat-cell">${player.gamesPlayed}</td>
+                    <td class="stat-cell">${player.goals}</td>
+                    <td class="stat-cell">${player.assists}</td>
+                    <td class="stat-cell">${player.points}</td>
+                    <td class="stat-cell plus-minus ${plusMinusClass}">${plusMinusText}</td>
+                `;
+                
+                tbody.appendChild(row);
+            });
+        }
+
+        // Screen navigation
+        function showScreen(screenName) {
+            if (screenName === 'liveGame' && !currentGame) {
+                alert('Veuillez d\'abord sélectionner un match');
+                return;
+            }
+            
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            
+            const screenMap = {
+                'gameSelection': { screen: 'gameSelectionScreen', navIndex: 0 },
+                'liveGame': { screen: 'liveGameScreen', navIndex: 1 },
+                'stats': { screen: 'statsScreen', navIndex: 2 }
+            };
+            
+            const config = screenMap[screenName];
+            if (config) {
+                document.getElementById(config.screen).classList.add('active');
+                document.querySelectorAll('.nav-item')[config.navIndex].classList.add('active');
+            }
+        }
+
+        // Close modal on background click
+        document.getElementById('eventModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeModal();
+            }
+        });
+    </script>
+</body>
+</html>
